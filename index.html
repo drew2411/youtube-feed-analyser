@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tubeceipt — your YouTube history as a receipt</title>
+  <meta name="description" content="Turn your YouTube watch history into a shareable receipt. Runs entirely in your browser.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <h1>Tube<span>ceipt</span></h1>
+    <p>Your YouTube watch history, printed as a receipt.<br>
+      Everything runs in your browser — your file never leaves your device.</p>
+  </header>
+
+  <main>
+    <section id="upload-section" class="card upload">
+      <div class="quick">
+        <button id="quick-btn" class="btn btn-google" type="button">
+          <span class="g" aria-hidden="true">G</span> Quick mode: sign in with Google
+        </button>
+        <p class="muted small">Instant. Uses your <strong>liked videos &amp; subscriptions</strong> (read-only).
+          YouTube doesn't share watch history through sign-in, so for the full picture use the upload below.
+          Access is revoked as soon as your data is fetched.</p>
+      </div>
+
+      <div class="or"><span>or use your full watch history</span></div>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload watch history file">
+        <p class="drop-title">Drop your <code>watch-history.json</code> here</p>
+        <p class="muted">(.html exports work too)</p>
+        <div class="row center">
+          <label class="btn">Choose file
+            <input type="file" id="file-input" accept=".json,.html,.htm,application/json,text/html" hidden>
+          </label>
+          <button id="sample-btn" class="btn btn-ghost" type="button">Try with sample data</button>
+        </div>
+      </div>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <details class="howto" open>
+        <summary>How do I get my watch history?</summary>
+        <ol>
+          <li>Go to <a href="https://takeout.google.com/" target="_blank" rel="noopener">takeout.google.com</a> and click <em>Deselect all</em>.</li>
+          <li>Scroll to <strong>YouTube and YouTube Music</strong> and tick it.</li>
+          <li>Click <em>All YouTube data included</em> → <em>Deselect all</em> → tick only <strong>history</strong>.</li>
+          <li>Click <em>Multiple formats</em> and set <strong>History</strong> to <strong>JSON</strong> (HTML also works, just slower).</li>
+          <li>Create the export. With <em>only history</em> selected it usually arrives in minutes, not days.
+            Download the zip and open
+            <code>Takeout/YouTube and YouTube Music/history/watch-history.json</code>.</li>
+        </ol>
+      </details>
+    </section>
+
+    <section id="results" class="results" hidden>
+      <div class="controls card">
+        <div class="control-group" id="range-group">
+          <span class="label">Range</span>
+          <div class="seg" id="range-seg">
+            <button type="button" data-range="4w">4 weeks</button>
+            <button type="button" data-range="6m" class="active">6 months</button>
+            <button type="button" data-range="1y">1 year</button>
+            <button type="button" data-range="all">All time</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="label">Show</span>
+          <div class="seg" id="mode-seg">
+            <button type="button" data-mode="channels" class="active">Top channels</button>
+            <button type="button" data-mode="videos">Top videos</button>
+            <button type="button" data-mode="categories" hidden>Categories</button>
+          </div>
+        </div>
+        <div class="control-group">
+          <label class="label" for="name-input">Name</label>
+          <input id="name-input" type="text" maxlength="24" placeholder="YOU" autocomplete="off">
+        </div>
+        <details class="enrich" id="enrich-panel">
+          <summary>Add watch time &amp; categories (optional)</summary>
+          <p class="muted small">Paste a <a href="https://developers.google.com/youtube/v3/getting-started" target="_blank" rel="noopener">YouTube Data API v3 key</a>.
+            Video IDs are sent straight from your browser to Google's API to look up durations and categories — nothing is sent to us.
+            Your key is not saved.</p>
+          <div class="row">
+            <input id="api-key" type="password" placeholder="AIza…" autocomplete="off" spellcheck="false">
+            <button id="enrich-btn" class="btn" type="button">Fetch</button>
+          </div>
+          <p id="enrich-status" class="status small" role="status" aria-live="polite"></p>
+        </details>
+      </div>
+
+      <div class="receipt-wrap">
+        <canvas id="receipt" aria-label="Your YouTube receipt" role="img"></canvas>
+        <div class="row center">
+          <button id="download-btn" class="btn" type="button">Download PNG</button>
+          <button id="share-btn" class="btn btn-ghost" type="button" hidden>Share</button>
+          <button id="reset-btn" class="btn btn-ghost" type="button">Use another file</button>
+        </div>
+      </div>
+
+      <div class="extras">
+        <div class="card" id="hour-card">
+          <h2 id="hour-title">When you watch</h2>
+          <div id="hour-chart" class="hour-chart"></div>
+          <div class="hour-axis"><span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>11pm</span></div>
+          <p id="hour-caption" class="muted small"></p>
+        </div>
+        <div class="card">
+          <h2 id="list-title">On repeat</h2>
+          <ol id="rewatch-list" class="list"></ol>
+        </div>
+        <div class="card" id="category-card" hidden>
+          <h2>Categories</h2>
+          <ul id="category-list" class="bars"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Not affiliated with YouTube or Google. Your data stays on your device.</footer>
+
+  <script src="config.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/enrich.js"></script>
+  <script src="js/receipt.js"></script>
+  <script src="js/quick.js"></script>
+  <script src="js/sample.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
